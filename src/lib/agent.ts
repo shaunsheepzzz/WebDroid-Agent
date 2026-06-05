@@ -12,8 +12,10 @@ import { createDefaultAppCards, resolveAppCard, type AppCardMap } from './appCar
 import type { ActionProtocol } from './actionProtocol'
 import {
   customToolDescriptors,
+  scriptDescriptors,
   secretDescriptors,
   type CustomToolDefinition,
+  type ScriptDefinition,
   type SecretRecord,
 } from './agentResources'
 import { createUnknownDeviceState } from './deviceState'
@@ -97,6 +99,7 @@ export type RunAgentStepInput = {
   session?: AgentSession
   appCards?: AppCardMap
   customTools?: readonly CustomToolDefinition[]
+  scripts?: readonly ScriptDefinition[]
   secrets?: readonly SecretRecord[]
   memoryEnabled?: boolean
   memoryItems?: readonly string[]
@@ -130,6 +133,7 @@ export type AgentRunnerInput = {
   session?: AgentSession
   appCards?: AppCardMap
   customTools?: readonly CustomToolDefinition[]
+  scripts?: readonly ScriptDefinition[]
   secrets?: readonly SecretRecord[]
   memoryEnabled?: boolean
   memoryItems?: readonly string[]
@@ -316,6 +320,7 @@ export async function runAgentStep({
   session,
   appCards = createDefaultAppCards(),
   customTools,
+  scripts,
   memoryEnabled = false,
   memoryItems,
   actionTools,
@@ -363,6 +368,7 @@ export async function runAgentStep({
   const recalledScreenshot = session?.activeScreenshotRecall
   const appCard = resolveAppCard(appCards, deviceState.packageName)
   const promptCustomTools = customToolDescriptors(customTools ?? [])
+  const promptScripts = scriptDescriptors(scripts ?? [])
   const promptSecrets = secretDescriptors(secrets ?? [])
   const builtContext = buildAgentPromptContext({
     thread: session,
@@ -376,6 +382,7 @@ export async function runAgentStep({
     screenTree,
     appCard,
     customTools: promptCustomTools,
+    scripts: promptScripts,
     installedApps,
     memoryEnabled,
     memoryItems,
@@ -401,6 +408,7 @@ export async function runAgentStep({
     history: builtContext.history,
     appCard,
     customTools: promptCustomTools,
+    scripts: promptScripts,
     installedApps,
     memoryEnabled,
     memoryItems,
@@ -579,6 +587,7 @@ export function createAgentRunner({
             session,
             appCards: input.appCards,
             customTools: input.customTools,
+            scripts: input.scripts,
             memoryEnabled: input.memoryEnabled,
             memoryItems: input.memoryItems,
             actionTools: toolRegistry.getSignatures(),
@@ -666,6 +675,7 @@ export function createAgentRunner({
             },
             customTools: input.customTools,
             secrets: input.secrets,
+            scripts: input.scripts,
             screenshotRecallThread: session,
             signal: input.signal,
           })

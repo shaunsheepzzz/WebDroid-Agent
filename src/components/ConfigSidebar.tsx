@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import type { AppCopy } from '../lib/appCopy'
 import type { ActionProtocol } from '../lib/actionProtocol'
+import type { DeviceConnectionMode, ExecutionMode } from '../lib/settings'
 import type { ModelConfig } from '../lib/openAiTypes'
 import { ConfigRail, type ConfigRailItem } from './ConfigRail'
 import { CONFIG_TARGET_IDS, type ConfigTarget } from './configTargets'
@@ -24,11 +25,14 @@ export type ConfigSidebarProps = {
   deviceActions: DeviceControlActions
   deviceOptions: DeviceControlOptions
   deviceState: DeviceControlState
+  deviceConnectionMode: DeviceConnectionMode
   isOpen: boolean
   memoryEnabled: boolean
   modelConfig: ModelConfig
   actionProtocol: ActionProtocol
+  executionMode: ExecutionMode
   onActionProtocolChange: (value: ActionProtocol) => void
+  onExecutionModeChange: (value: ExecutionMode) => void
   onModelConfigChange: <Key extends keyof ModelConfig>(
     key: Key,
     value: ModelConfig[Key],
@@ -36,10 +40,13 @@ export type ConfigSidebarProps = {
   onMemoryEnabledChange: (value: boolean) => void
   onScreenBlackoutDuringAutoControlChange: (value: boolean) => void
   onSelectTarget: (target: ConfigTarget) => void
+  onDeviceConnectionModeChange: (value: DeviceConnectionMode) => void
+  onWifiAdbAddressChange: (value: string) => void
   onStreamResponsesChange: (value: boolean) => void
   onToggleOpen: () => void
   screenBlackoutDuringAutoControl: boolean
   streamResponses: boolean
+  wifiAdbAddress: string
 }
 
 export function ConfigSidebar({
@@ -47,19 +54,25 @@ export function ConfigSidebar({
   deviceActions,
   deviceOptions,
   deviceState,
+  deviceConnectionMode,
   isOpen,
   memoryEnabled,
   modelConfig,
   actionProtocol,
+  executionMode,
   onActionProtocolChange,
+  onExecutionModeChange,
   onModelConfigChange,
   onMemoryEnabledChange,
   onScreenBlackoutDuringAutoControlChange,
   onSelectTarget,
+  onDeviceConnectionModeChange,
+  onWifiAdbAddressChange,
   onStreamResponsesChange,
   onToggleOpen,
   screenBlackoutDuringAutoControl,
   streamResponses,
+  wifiAdbAddress,
 }: ConfigSidebarProps) {
   const railItems: ConfigRailItem<ConfigTarget>[] = [
     { icon: Bot, label: copy.model, target: 'model' },
@@ -99,8 +112,10 @@ export function ConfigSidebar({
             <ModelPanel
               copy={copy}
               actionProtocol={actionProtocol}
+              executionMode={executionMode}
               modelConfig={modelConfig}
               onActionProtocolChange={onActionProtocolChange}
+              onExecutionModeChange={onExecutionModeChange}
               onModelConfigChange={onModelConfigChange}
               onStreamResponsesChange={onStreamResponsesChange}
               streamResponses={streamResponses}
@@ -110,8 +125,12 @@ export function ConfigSidebar({
           <DevicePanel
             actions={deviceActions}
             copy={copy}
+            connectionMode={deviceConnectionMode}
+            onConnectionModeChange={onDeviceConnectionModeChange}
+            onWifiAdbAddressChange={onWifiAdbAddressChange}
             sectionId={CONFIG_TARGET_IDS.device}
             state={deviceState}
+            wifiAdbAddress={wifiAdbAddress}
           />
 
           <DeviceToolsSection actions={deviceActions} copy={copy} state={deviceState} />

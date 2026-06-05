@@ -47,6 +47,8 @@ export function buildActionPreview(action: AgentAction): string {
       return `call api: ${action.instruction}${suffix}`
     case 'custom_tool':
       return `custom tool ${action.tool}${suffix}`
+    case 'run_script':
+      return `run script ${action.scriptId}${suffix}`
     case 'view_screenshot':
       return `view screenshot ${action.ref ?? `step #${action.step}`}${suffix}`
     case 'sequence': {

@@ -81,6 +81,7 @@ describe('useAgentRunController', () => {
         },
         screenBlackoutDuringAutoControl: true,
         secrets: [],
+        scripts: [],
         setChatInput: vi.fn(),
         setError: vi.fn(),
         setPendingStep: vi.fn(),

@@ -9,7 +9,10 @@ import {
   useState,
   type MouseEvent,
 } from 'react'
-import { LazyWebAdbDeviceBackend } from './adapters/lazyWebAdbBackend'
+import {
+  SwitchableDeviceBackend,
+  type DeviceConnectionMode,
+} from './adapters/switchableDeviceBackend'
 import type { AgentStep } from './lib/agent'
 import type { AgentAction } from './lib/actionTypes'
 import { createOpenAiClient } from './lib/openAiClient'
@@ -26,12 +29,16 @@ import type { ActionProtocol } from './lib/actionProtocol'
 import {
   loadCustomToolDefinitions,
   loadSecretRecords,
+  loadScriptDefinitions,
   parseCustomToolDefinitionsJson,
   parseSecretRecordsJson,
+  parseScriptDefinitionsJson,
   saveCustomToolDefinitions,
   saveSecretRecords,
+  saveScriptDefinitions,
   serializeCustomToolDefinitions,
   serializeSecretRecords,
+  serializeScriptDefinitions,
 } from './lib/agentResources'
 import { useAgentRunController } from './hooks/useAgentRunController'
 import { useConfigTargetScroll } from './hooks/useConfigTargetScroll'
@@ -45,7 +52,12 @@ import { useRepositoryStats } from './hooks/useRepositoryStats'
 import { useRunLog } from './hooks/useRunLog'
 import { useStorageEstimate } from './hooks/useStorageEstimate'
 import { OPENAI_PROXY_URL } from './lib/openAiRuntimeConfig'
-import { loadSettings, normalizeMaxSteps, type AppSettings } from './lib/settings'
+import {
+  loadSettings,
+  normalizeMaxSteps,
+  type AppSettings,
+  type ExecutionMode,
+} from './lib/settings'
 import { createDefaultActionToolRegistry, type ActionToolName } from './lib/toolRegistry'
 import { loadMemoryItems, rememberMemoryItem, saveMemoryItems } from './lib/memory'
 import { AppTopbar } from './components/AppTopbar'
@@ -68,7 +80,7 @@ const TutorialPanel = lazy(() =>
 
 function App() {
   const settings = useMemo(() => loadSettings(), [])
-  const [backend] = useState(() => new LazyWebAdbDeviceBackend())
+  const [backend] = useState(() => new SwitchableDeviceBackend())
   const client = useMemo(
     () => createOpenAiClient(globalThis.fetch, { proxyUrl: OPENAI_PROXY_URL }),
     [],
@@ -94,6 +106,9 @@ function App() {
     serializeCustomToolDefinitions(customTools),
   )
   const [customToolsJsonError, setCustomToolsJsonError] = useState<string | null>(null)
+  const [scripts, setScripts] = useState(() => loadScriptDefinitions())
+  const [scriptsJson, setScriptsJson] = useState(() => serializeScriptDefinitions(scripts))
+  const [scriptsJsonError, setScriptsJsonError] = useState<string | null>(null)
   const [historySidebarOpen, setHistorySidebarOpen] = useState(false)
   const [modelConfig, setModelConfig] = useState<ModelConfig>(settings.modelConfig)
   const [chatInput, setChatInput] = useState('')
@@ -106,6 +121,11 @@ function App() {
   const [streamResponses, setStreamResponses] = useState(settings.streamResponses)
   const [themeMode, setThemeMode] = useState(settings.themeMode)
   const [languageMode, setLanguageMode] = useState(settings.languageMode)
+  const [deviceConnectionMode, setDeviceConnectionMode] = useState<DeviceConnectionMode>(
+    settings.deviceConnectionMode,
+  )
+  const [wifiAdbAddress, setWifiAdbAddress] = useState(settings.wifiAdbAddress)
+  const [executionMode, setExecutionMode] = useState<ExecutionMode>(settings.executionMode)
   const [configSidebarOpen, setConfigSidebarOpen] = useState(true)
   const openConfigTarget = useConfigTargetScroll(configSidebarOpen, setConfigSidebarOpen)
   const [pendingStep, setPendingStep] = useState<AgentStep | null>(null)
@@ -142,6 +162,10 @@ function App() {
     setSensitiveActionRequest(null)
   }, [])
   const resetPendingStep = useCallback(() => setPendingStep(null), [])
+  useEffect(() => {
+    backend.setConnectionMode(deviceConnectionMode)
+    backend.setWifiAddress(wifiAdbAddress)
+  }, [backend, deviceConnectionMode, wifiAdbAddress])
   const device = useDeviceController({
     addLog,
     backend,
@@ -179,6 +203,9 @@ function App() {
       keyboardStepMs,
       themeMode,
       languageMode,
+      deviceConnectionMode,
+      wifiAdbAddress,
+      executionMode,
     }),
     [
       actionProtocol,
@@ -188,6 +215,8 @@ function App() {
       doubleTapIntervalMs,
       keyboardStepMs,
       languageMode,
+      deviceConnectionMode,
+      executionMode,
       maxSteps,
       memoryEnabled,
       modelConfig,
@@ -196,6 +225,7 @@ function App() {
       streamResponses,
       themeMode,
       unrestrictedMode,
+      wifiAdbAddress,
     ],
   )
   useDocumentPreferences(themeMode, activeLocale)
@@ -220,6 +250,18 @@ function App() {
   useEffect(() => saveAppCards(appCards), [appCards])
   useEffect(() => saveSecretRecords(secretRecords), [secretRecords])
   useEffect(() => saveCustomToolDefinitions(customTools), [customTools])
+  useEffect(() => saveScriptDefinitions(scripts), [scripts])
+  const availableScripts = useMemo(
+    () =>
+      scripts.filter(
+        (script) =>
+          script.enabled &&
+          (executionMode === 'auto' ||
+            (executionMode === 'python_script' && script.language === 'python') ||
+            (executionMode === 'js_script' && script.language === 'javascript')),
+      ),
+    [executionMode, scripts],
+  )
   const rememberMemory = useCallback((information: string) => {
     setMemoryItems((current) => {
       const next = rememberMemoryItem(current, information)
@@ -274,6 +316,7 @@ function App() {
     onMemoryItem: rememberMemory,
     pendingStep,
     runTask,
+    scripts: availableScripts,
     setChatInput,
     setError,
     setPendingStep,
@@ -331,6 +374,17 @@ function App() {
       setCustomToolsJsonError(null)
     } catch (caught) {
       setCustomToolsJsonError(caught instanceof Error ? caught.message : String(caught))
+    }
+  }
+
+  function updateScriptsJson(value: string) {
+    setScriptsJson(value)
+    try {
+      const nextScripts = parseScriptDefinitionsJson(value)
+      setScripts(nextScripts)
+      setScriptsJsonError(null)
+    } catch (caught) {
+      setScriptsJsonError(caught instanceof Error ? caught.message : String(caught))
     }
   }
 
@@ -437,6 +491,7 @@ function App() {
             onMaxStepsChange={updateMaxSteps}
             onResetAppCards={resetAppCards}
             onSecretRecordsJsonChange={updateSecretRecordsJson}
+            onScriptsJsonChange={updateScriptsJson}
             onThemeModeChange={setThemeMode}
             repositoryStats={repositoryStats}
             repositoryStatsStatus={repositoryStatsStatus}
@@ -444,6 +499,8 @@ function App() {
             storageEstimateStatus={storageEstimateStatus}
             secretRecordsJson={secretRecordsJson}
             secretRecordsJsonError={secretRecordsJsonError}
+            scriptsJson={scriptsJson}
+            scriptsJsonError={scriptsJsonError}
             themeMode={themeMode}
           />
         ) : null}
@@ -476,21 +533,27 @@ function App() {
         <ConfigSidebar
           copy={copy}
           deviceActions={device.actions}
+          deviceConnectionMode={deviceConnectionMode}
           deviceOptions={device.options}
           deviceState={device.state}
           isOpen={configSidebarOpen}
           memoryEnabled={memoryEnabled}
           modelConfig={modelConfig}
           actionProtocol={actionProtocol}
+          executionMode={executionMode}
           onModelConfigChange={updateConfig}
           onActionProtocolChange={setActionProtocol}
+          onDeviceConnectionModeChange={setDeviceConnectionMode}
+          onExecutionModeChange={setExecutionMode}
           onMemoryEnabledChange={setMemoryEnabled}
           onScreenBlackoutDuringAutoControlChange={setScreenBlackoutDuringAutoControl}
           onSelectTarget={openConfigTarget}
           onStreamResponsesChange={setStreamResponses}
           onToggleOpen={() => setConfigSidebarOpen((current) => !current)}
+          onWifiAdbAddressChange={setWifiAdbAddress}
           screenBlackoutDuringAutoControl={screenBlackoutDuringAutoControl}
           streamResponses={streamResponses}
+          wifiAdbAddress={wifiAdbAddress}
         />
 
         <div className="phone-column">

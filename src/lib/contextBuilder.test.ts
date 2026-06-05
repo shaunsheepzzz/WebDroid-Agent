@@ -276,6 +276,65 @@ describe('context builder', () => {
     expect(context.text).toContain('back(): Press Android Back.')
   })
 
+  it('includes available script descriptors without exposing script code', () => {
+    const context = buildAgentPromptContext({
+      task: 'Launch Douyin Lite',
+      actionTools: {
+        run_script: {
+          description: 'Run a configured local script.',
+          parameters: {
+            scriptId: { type: 'string', required: true },
+            input: { type: 'object', required: false },
+          },
+        },
+      },
+      scripts: [
+        {
+          id: 'open_douyin_lite',
+          label: 'Open Douyin Lite',
+          language: 'javascript',
+          description: 'Launch Douyin Lite by package name.',
+          inputSchema: { type: 'object' },
+          enabled: true,
+        },
+      ],
+      screen: { width: 1080, height: 2400 },
+      currentApp: 'Launcher',
+      deviceState: { app: 'Launcher' },
+    })
+
+    expect(context.text).toContain('<available_scripts>')
+    expect(context.text).toContain('run_script(scriptId,input)')
+    expect(context.text).toContain('- open_douyin_lite [javascript] Open Douyin Lite')
+    expect(context.text).toContain('inputSchema={"type":"object"}')
+    expect(context.text).toContain('run_script(scriptId:string required, input:object optional)')
+    expect(context.text).not.toContain('async function main')
+  })
+
+  it('hides run_script action signatures when no scripts are available', () => {
+    const context = buildAgentPromptContext({
+      task: 'Use vision only',
+      actionTools: {
+        tap: {
+          description: 'Tap a screen coordinate.',
+          parameters: { x: { type: 'number', required: true } },
+        },
+        run_script: {
+          description: 'Run a configured local script.',
+          parameters: { scriptId: { type: 'string', required: true } },
+        },
+      },
+      scripts: [],
+      screen: { width: 1080, height: 2400 },
+      currentApp: 'Launcher',
+      deviceState: { app: 'Launcher' },
+    })
+
+    expect(context.text).toContain('tap(x:number required)')
+    expect(context.text).not.toContain('<available_scripts>')
+    expect(context.text).not.toContain('run_script(scriptId:string required)')
+  })
+
   it('lists old screenshot references only when the recall tool is available', () => {
     const thread = createAgentThread('Compare screens')
     recordThreadScreenshot(thread, {

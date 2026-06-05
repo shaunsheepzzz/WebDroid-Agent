@@ -54,3 +54,47 @@
 .device-box small {
   color: var(--text-soft);
 }
+
+.device-connection-mode {
+  background: color-mix(in srgb, var(--subtle-bg) 74%, var(--panel-bg));
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 8px;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+}
+
+.device-connection-mode button {
+  border-color: transparent;
+  justify-content: center;
+  min-height: 34px;
+}
+
+.device-connection-mode button.selected {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 54%, transparent);
+  color: var(--accent-strong);
+}
+
+.device-wifi-field {
+  display: grid;
+  gap: 6px;
+}
+
+.device-wifi-field span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.device-wifi-field input {
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  min-height: 38px;
+  padding: 0 10px;
+  width: 100%;
+}

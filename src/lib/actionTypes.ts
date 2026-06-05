@@ -138,6 +138,13 @@ export type CustomToolAction = {
   reason?: string
 }
 
+export type RunScriptAction = {
+  action: 'run_script'
+  scriptId: string
+  input?: unknown
+  reason?: string
+}
+
 export type ViewScreenshotAction = {
   action: 'view_screenshot'
   ref?: string
@@ -162,6 +169,7 @@ export type ExecutableAtomicAction =
   | WaitAction
   | NoteAction
   | CustomToolAction
+  | RunScriptAction
 
 export type SequenceAction = {
   action: 'sequence'
@@ -203,6 +211,7 @@ export type AgentAction =
   | InteractAction
   | CallApiAction
   | CustomToolAction
+  | RunScriptAction
   | ViewScreenshotAction
   | SequenceAction
   | RepeatAction

@@ -35,6 +35,7 @@ export function buildChatCompletionPayload({
   appCard,
   actionProtocol = 'webdroid_json',
   customTools,
+  scripts,
   installedApps,
   promptContext,
   reasoningEffort,
@@ -60,6 +61,7 @@ export function buildChatCompletionPayload({
   | 'appCard'
   | 'actionProtocol'
   | 'customTools'
+  | 'scripts'
   | 'installedApps'
   | 'promptContext'
   | 'reasoningEffort'
@@ -89,6 +91,7 @@ export function buildChatCompletionPayload({
       screenTree,
       appCard,
       customTools,
+      scripts,
       installedApps,
       memoryEnabled,
       memoryItems,

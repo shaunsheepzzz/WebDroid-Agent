@@ -16,8 +16,23 @@ export type CustomToolDefinition = {
 
 export type CustomToolDescriptor = Omit<CustomToolDefinition, 'result'>
 
+export type ScriptLanguage = 'javascript' | 'python'
+
+export type ScriptDefinition = {
+  id: string
+  label: string
+  language: ScriptLanguage
+  description: string
+  inputSchema?: Record<string, unknown>
+  code: string
+  enabled: boolean
+}
+
+export type ScriptDescriptor = Omit<ScriptDefinition, 'code'>
+
 const SECRETS_KEY = 'webdroid-agent-secrets'
 const CUSTOM_TOOLS_KEY = 'webdroid-agent-custom-tools'
+const SCRIPTS_KEY = 'webdroid-agent-scripts'
 
 export function loadSecretRecords(storage: AgentResourceStorage = localStorage) {
   try {
@@ -132,6 +147,107 @@ export function resolveCustomTool(
   return definitions.find((definition) => definition.name === name)
 }
 
+export function loadScriptDefinitions(storage: AgentResourceStorage = localStorage) {
+  try {
+    const stored = storage.getItem(SCRIPTS_KEY)
+    return stored === null ? createDefaultScriptDefinitions() : parseScriptDefinitionsJson(stored)
+  } catch {
+    return []
+  }
+}
+
+export function createDefaultScriptDefinitions(): ScriptDefinition[] {
+  return [
+    {
+      id: 'open_douyin_lite',
+      label: 'Open Douyin Lite',
+      language: 'javascript',
+      description: 'Launch Douyin Lite by Android package name, then wait for the first screen.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          packageName: {
+            type: 'string',
+            default: 'com.ss.android.ugc.aweme.lite',
+          },
+        },
+      },
+      code: [
+        'async function main(device, input) {',
+        "  const packageName = input?.packageName || 'com.ss.android.ugc.aweme.lite'",
+        '  await device.launchPackage(packageName)',
+        '  await device.wait(3000)',
+        "  return { success: true, summary: 'Douyin Lite launched.', observations: [packageName] }",
+        '}',
+      ].join('\n'),
+      enabled: true,
+    },
+  ]
+}
+
+export function saveScriptDefinitions(
+  definitions: readonly ScriptDefinition[],
+  storage: AgentResourceStorage = localStorage,
+) {
+  storage.setItem(SCRIPTS_KEY, serializeScriptDefinitions(definitions))
+}
+
+export function serializeScriptDefinitions(definitions: readonly ScriptDefinition[]) {
+  return JSON.stringify(normalizeScriptDefinitions(definitions), null, 2)
+}
+
+export function parseScriptDefinitionsJson(raw: string) {
+  return normalizeScriptDefinitions(JSON.parse(raw))
+}
+
+export function normalizeScriptDefinitions(value: unknown): ScriptDefinition[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  const definitions: ScriptDefinition[] = []
+  const seen = new Set<string>()
+  for (const item of value) {
+    if (!isRecord(item)) {
+      continue
+    }
+    const id = readIdentifier(item.id)
+    const label = readText(item.label) || id
+    const language = readScriptLanguage(item.language)
+    const description = readText(item.description)
+    const code = typeof item.code === 'string' ? item.code : ''
+    const enabled = typeof item.enabled === 'boolean' ? item.enabled : true
+    const inputSchema = isRecord(item.inputSchema) ? item.inputSchema : undefined
+    if (!id || !label || !language || !description || !code || seen.has(id)) {
+      continue
+    }
+    seen.add(id)
+    definitions.push({
+      id,
+      label,
+      language,
+      description,
+      ...(inputSchema ? { inputSchema } : {}),
+      code,
+      enabled,
+    })
+  }
+  return definitions
+}
+
+export function scriptDescriptors(definitions: readonly ScriptDefinition[]): ScriptDescriptor[] {
+  return definitions
+    .filter((definition) => definition.enabled)
+    .map(({ code: _code, ...definition }) => definition)
+}
+
+export function resolveScriptDefinition(
+  definitions: readonly ScriptDefinition[],
+  scriptId: string,
+) {
+  return definitions.find((definition) => definition.id === scriptId && definition.enabled)
+}
+
 function readIdentifier(value: unknown) {
   if (typeof value !== 'string') {
     return ''
@@ -142,6 +258,16 @@ function readIdentifier(value: unknown) {
 
 function readText(value: unknown) {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function readScriptLanguage(value: unknown): ScriptLanguage | '' {
+  if (value === 'javascript' || value === 'js') {
+    return 'javascript'
+  }
+  if (value === 'python' || value === 'py') {
+    return 'python'
+  }
+  return ''
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

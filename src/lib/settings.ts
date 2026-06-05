@@ -8,6 +8,8 @@ import { isActionToolName, type ActionToolName } from './toolRegistry'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type LanguageMode = 'system' | 'zh-CN' | 'en-US'
+export type DeviceConnectionMode = 'usb' | 'wifi'
+export type ExecutionMode = 'auto' | 'vision_model' | 'python_script' | 'js_script'
 
 export type AppSettings = {
   actionProtocol: ActionProtocol
@@ -25,6 +27,9 @@ export type AppSettings = {
   keyboardStepMs: number
   themeMode: ThemeMode
   languageMode: LanguageMode
+  deviceConnectionMode: DeviceConnectionMode
+  wifiAdbAddress: string
+  executionMode: ExecutionMode
 }
 
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -58,6 +63,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   keyboardStepMs: 1000,
   themeMode: 'system',
   languageMode: 'system',
+  deviceConnectionMode: 'usb',
+  wifiAdbAddress: '192.168.1.10:5555',
+  executionMode: 'auto',
 }
 
 export function loadSettings(storage: SettingsStorage = localStorage): AppSettings {
@@ -132,6 +140,12 @@ function normalizeSettings(candidate: unknown): AppSettings {
     keyboardStepMs: readRangeNumber(candidate.keyboardStepMs, DEFAULT_SETTINGS.keyboardStepMs, 100, 5000),
     themeMode: readThemeMode(candidate.themeMode, DEFAULT_SETTINGS.themeMode),
     languageMode: readLanguageMode(candidate.languageMode, DEFAULT_SETTINGS.languageMode),
+    deviceConnectionMode: readDeviceConnectionMode(
+      candidate.deviceConnectionMode,
+      DEFAULT_SETTINGS.deviceConnectionMode,
+    ),
+    wifiAdbAddress: readString(candidate.wifiAdbAddress, DEFAULT_SETTINGS.wifiAdbAddress),
+    executionMode: readExecutionMode(candidate.executionMode, DEFAULT_SETTINGS.executionMode),
   }
 }
 
@@ -162,6 +176,22 @@ function readThemeMode(value: unknown, fallback: ThemeMode): ThemeMode {
 
 function readLanguageMode(value: unknown, fallback: LanguageMode): LanguageMode {
   return value === 'system' || value === 'zh-CN' || value === 'en-US' ? value : fallback
+}
+
+function readDeviceConnectionMode(
+  value: unknown,
+  fallback: DeviceConnectionMode,
+): DeviceConnectionMode {
+  return value === 'usb' || value === 'wifi' ? value : fallback
+}
+
+function readExecutionMode(value: unknown, fallback: ExecutionMode): ExecutionMode {
+  return value === 'auto' ||
+    value === 'vision_model' ||
+    value === 'python_script' ||
+    value === 'js_script'
+    ? value
+    : fallback
 }
 
 function readActionProtocol(value: unknown, fallback: ActionProtocol): ActionProtocol {

@@ -249,12 +249,19 @@ export function useDeviceController({
     async (action: AgentAction) => {
       await runTask('direct-command', copy.directCommand, async () => {
         const result = await backend.execute(action)
+        const { deviceState: nextDeviceState } = await refreshDisplayedSnapshot()
+        const stateDetail = [
+          `${copy.currentApp}: ${nextDeviceState.app}`,
+          nextDeviceState.packageName ? `${copy.package}: ${nextDeviceState.packageName}` : null,
+          nextDeviceState.activity ? `${copy.activity}: ${nextDeviceState.activity}` : null,
+        ]
+          .filter(Boolean)
+          .join('\n')
         addLog({
           tone: 'ok',
           title: copy.directCommand,
-          detail: [buildActionPreview(action), result].filter(Boolean).join('\n'),
+          detail: [buildActionPreview(action), result, stateDetail].filter(Boolean).join('\n\n'),
         })
-        await refreshDisplayedSnapshot()
       })
     },
     [addLog, backend, copy, refreshDisplayedSnapshot, runTask],

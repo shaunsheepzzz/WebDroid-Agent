@@ -19,7 +19,7 @@ ENV NODE_ENV=production
 ENV PORT=8080
 COPY package*.json ./
 COPY --from=build /app/dist ./dist
-COPY server/index.js server/openAiProxy.js ./server/
+COPY server/index.js server/openAiProxy.js server/localAdbBridge.js server/scriptRunner.js ./server/
 EXPOSE 8080
 
 CMD ["node", "server/index.js"]

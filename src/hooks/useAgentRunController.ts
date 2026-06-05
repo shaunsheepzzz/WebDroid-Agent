@@ -15,7 +15,7 @@ import type { AgentAction } from '../lib/actionTypes'
 import type { AppCopy } from '../lib/appCopy'
 import type { ActionProtocol } from '../lib/actionProtocol'
 import type { AppCardMap } from '../lib/appCards'
-import type { CustomToolDefinition, SecretRecord } from '../lib/agentResources'
+import type { CustomToolDefinition, ScriptDefinition, SecretRecord } from '../lib/agentResources'
 import type { BusyTask, BusyTaskId } from '../lib/busyTask'
 import type { OpenAiClient, ModelConfig } from '../lib/openAiTypes'
 import type { LogEntryInput } from '../lib/runLogEntries'
@@ -61,6 +61,7 @@ type UseAgentRunControllerInput = {
   setError: (value: string | null) => void
   setPendingStep: (step: AgentStep | null) => void
   secrets: readonly SecretRecord[]
+  scripts: readonly ScriptDefinition[]
   screenBlackoutDuringAutoControl: boolean
   streamResponses: boolean
   syncConversation: () => void
@@ -92,6 +93,7 @@ export function useAgentRunController({
   setError,
   setPendingStep,
   secrets,
+  scripts,
   screenBlackoutDuringAutoControl,
   streamResponses,
   syncConversation,
@@ -138,6 +140,7 @@ export function useAgentRunController({
         },
         customTools,
         secrets,
+        scripts,
         screenshotRecallThread: ensureSession(),
       })
       recordAgentStepExecutionDuration(pendingStep, performance.now() - executionStartedAt)
@@ -186,6 +189,7 @@ export function useAgentRunController({
     setError,
     setPendingStep,
     secrets,
+    scripts,
     streamResponses,
     syncConversation,
     unrestrictedMode,
@@ -215,6 +219,7 @@ export function useAgentRunController({
           autoExecute: true,
           appCards,
           customTools,
+          scripts,
           maxSteps,
           memoryEnabled,
           memoryItems,
@@ -311,6 +316,7 @@ export function useAgentRunController({
     runTask,
     screenBlackoutDuringAutoControl,
     secrets,
+    scripts,
     setPendingStep,
     streamResponses,
     syncConversation,

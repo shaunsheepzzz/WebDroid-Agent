@@ -317,6 +317,71 @@ describe('ActionToolRegistry', () => {
     expect(device.executed).toEqual([])
   })
 
+  it('runs configured named scripts through the device backend', async () => {
+    const device = {
+      ...fakeDevice(),
+      runScript: vi.fn(async () => ({
+        success: true,
+        summary: 'Douyin Lite launched.',
+        observations: ['com.ss.android.ugc.aweme.lite'],
+      })),
+    }
+    const registry = createDefaultActionToolRegistry()
+    const script = {
+      id: 'open_douyin_lite',
+      label: 'Open Douyin Lite',
+      language: 'javascript' as const,
+      description: 'Launch Douyin Lite.',
+      code: 'async function main(device) { await device.launchPackage("pkg") }',
+      enabled: true,
+    }
+
+    const result = await registry.execute(
+      { action: 'run_script', scriptId: 'open_douyin_lite', input: { packageName: 'pkg' } },
+      { device, scripts: [script] },
+    )
+
+    expect(result.success).toBe(true)
+    expect(result.toolName).toBe('run_script')
+    expect(result.summary).toContain('Open Douyin Lite (open_douyin_lite) succeeded.')
+    expect(result.summary).toContain('Observation: com.ss.android.ugc.aweme.lite')
+    expect(device.runScript).toHaveBeenCalledWith(script, { packageName: 'pkg' })
+    expect(device.executed).toEqual([])
+  })
+
+  it('executes a script-suggested follow-up action', async () => {
+    const device = {
+      ...fakeDevice(),
+      runScript: vi.fn(async () => ({
+        success: true,
+        summary: 'Prepared.',
+        suggestedAction: { action: 'tap' as const, x: 10, y: 20 },
+      })),
+    }
+    const registry = createDefaultActionToolRegistry()
+
+    const result = await registry.execute(
+      { action: 'run_script', scriptId: 'prepare', input: {} },
+      {
+        device,
+        scripts: [
+          {
+            id: 'prepare',
+            label: 'Prepare',
+            language: 'python',
+            description: 'Prepare then tap.',
+            code: 'def main(device, input): return {"success": True}',
+            enabled: true,
+          },
+        ],
+      },
+    )
+
+    expect(result.success).toBe(true)
+    expect(result.summary).toContain('Suggested action executed: tap executed')
+    expect(device.executed).toEqual(['tap'])
+  })
+
   it('recalls stored screenshots without touching the device', async () => {
     const device = fakeDevice()
     const session = createAgentThread('Compare old screen')

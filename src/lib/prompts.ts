@@ -196,6 +196,7 @@ function buildProtocolInstructions(actionProtocol: ActionProtocol) {
     '{"action":"set_clipboard","text":"Text to paste later","reason":"short reason"}',
     '{"action":"paste","reason":"short reason"}',
     '{"action":"custom_tool","tool":"tool_name","input":{"key":"value"},"reason":"short reason"}',
+    '{"action":"run_script","scriptId":"open_douyin_lite","input":{},"reason":"deterministic local script"}',
     '{"action":"view_screenshot","ref":"step-3","step":number,"reason":"short reason"}',
     '{"action":"key","key":"BACK|HOME|ENTER|POWER|APP_SWITCH|MENU","reason":"short reason"}',
     '{"action":"back","reason":"short reason"}',

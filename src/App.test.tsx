@@ -805,7 +805,7 @@ describe('App', () => {
 
     expect(within(settingsDialog).queryByText('Tap')).toBeNull()
     expect(within(settingsDialog).getByText('Launch')).toBeTruthy()
-    expect(within(settingsDialog).getByText('20/21 enabled')).toBeTruthy()
+    expect(within(settingsDialog).getByText('21/22 enabled')).toBeTruthy()
   })
 
   it('searches action tool toggles in settings', async () => {
@@ -979,7 +979,7 @@ describe('App', () => {
     fireEvent.change(languageSelect, { target: { value: 'zh-CN' } })
     fireEvent.click(screen.getByRole('button', { name: /^关闭设置$/i }))
 
-    await connectDeviceFromPanel(/^连接$/i)
+    await connectDeviceFromPanel(/^连接 USB$/i)
 
     expect(await screen.findByRole('button', { name: '打开截图：Android 截图' })).toBeTruthy()
   })

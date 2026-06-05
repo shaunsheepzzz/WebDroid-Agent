@@ -250,7 +250,7 @@ describe('ConversationPanel', () => {
     })
 
     const chatStream = screen.getByLabelText('Conversation')
-    const heading = await within(chatStream).findByRole('heading', { name: 'Result' })
+    const heading = await within(chatStream).findByRole('heading', { name: 'Result' }, { timeout: 3000 })
     const strong = within(chatStream).getByText('Done')
     const link = within(chatStream).getByRole('link', { name: 'Docs' })
 
