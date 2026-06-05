@@ -16,6 +16,7 @@ import {
   Move,
   PenLine,
   Repeat2,
+  ScrollText,
   TextCursorInput,
   Touchpad,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ const ACTION_ICONS = {
   open_url: Link,
   paste: ClipboardPaste,
   repeat: Repeat2,
+  run_script: ScrollText,
   sequence: Code2,
   set_clipboard: Clipboard,
   swipe: Move,

@@ -54,6 +54,7 @@ export type SettingsDialogProps = {
   onMaxStepsChange: (value: number) => void
   onResetAppCards: () => void
   onSecretRecordsJsonChange: (value: string) => void
+  onScriptsJsonChange: (value: string) => void
   onThemeModeChange: (value: ThemeMode) => void
   repositoryStats: RepositoryStats | null
   repositoryStatsStatus: 'idle' | 'loading' | 'done' | 'error'
@@ -61,6 +62,8 @@ export type SettingsDialogProps = {
   storageEstimateStatus: StorageEstimateStatus
   secretRecordsJson: string
   secretRecordsJsonError: string | null
+  scriptsJson: string
+  scriptsJsonError: string | null
   themeMode: ThemeMode
 }
 
@@ -97,6 +100,7 @@ export function SettingsDialog({
   onMaxStepsChange,
   onResetAppCards,
   onSecretRecordsJsonChange,
+  onScriptsJsonChange,
   onThemeModeChange,
   repositoryStats,
   repositoryStatsStatus,
@@ -104,6 +108,8 @@ export function SettingsDialog({
   storageEstimateStatus,
   secretRecordsJson,
   secretRecordsJsonError,
+  scriptsJson,
+  scriptsJsonError,
   themeMode,
 }: SettingsDialogProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabId>('preferences')
@@ -343,6 +349,14 @@ export function SettingsDialog({
                       value={customToolsJson}
                       onChange={onCustomToolsJsonChange}
                       error={customToolsJsonError}
+                    />
+                    <ResourceEditor
+                      icon={ScrollText}
+                      label={copy.scripts}
+                      textareaLabel={copy.scriptsJson}
+                      value={scriptsJson}
+                      onChange={onScriptsJsonChange}
+                      error={scriptsJsonError}
                     />
                   </div>
                 </section>

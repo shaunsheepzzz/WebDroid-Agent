@@ -3,7 +3,9 @@ import { stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createLocalAdbHandler, isLocalAdbRequest } from './localAdbBridge.js'
 import { createOpenAiProxyHandler, isOpenAiProxyRequest } from './openAiProxy.js'
+import { createScriptRunnerHandler, isScriptRunnerRequest } from './scriptRunner.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const defaultDistDir = path.resolve(__dirname, '../dist')
@@ -12,13 +14,25 @@ const host = process.env.HOST || '0.0.0.0'
 
 export function createWebDroidServer({
   distDir = defaultDistDir,
+  localAdbHandler = createLocalAdbHandler(),
   openAiProxyHandler = createOpenAiProxyHandler(),
+  scriptRunnerHandler = createScriptRunnerHandler(),
 } = {}) {
   const staticRoot = path.resolve(distDir)
 
   return createServer(async (request, response) => {
     if (isOpenAiProxyRequest(request.url)) {
       await openAiProxyHandler(request, response)
+      return
+    }
+
+    if (isLocalAdbRequest(request.url)) {
+      await localAdbHandler(request, response)
+      return
+    }
+
+    if (isScriptRunnerRequest(request.url)) {
+      await scriptRunnerHandler(request, response)
       return
     }
 

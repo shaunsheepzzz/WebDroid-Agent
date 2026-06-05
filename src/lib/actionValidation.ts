@@ -182,6 +182,20 @@ function validateActionAtDepth(
         candidate,
       )
     }
+    case 'run_script': {
+      const scriptId = readFirstString(candidate, [
+        'scriptId',
+        'script_id',
+        'id',
+        'script',
+        'name',
+      ])
+      const input = readCustomToolInput(candidate)
+      return withReason(
+        input === undefined ? { action, scriptId } : { action, scriptId, input },
+        candidate,
+      )
+    }
     case 'view_screenshot': {
       const ref =
         optionalString(candidate, 'ref') ??

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createDefaultScriptDefinitions,
   customToolDescriptors,
   loadCustomToolDefinitions,
   loadSecretRecords,
+  loadScriptDefinitions,
   normalizeCustomToolDefinitions,
+  normalizeScriptDefinitions,
   normalizeSecretRecords,
   resolveCustomTool,
+  resolveScriptDefinition,
   resolveSecretValue,
+  scriptDescriptors,
   secretDescriptors,
 } from './agentResources'
 
@@ -58,9 +63,84 @@ describe('agent resources', () => {
     const storage = memoryStorage({
       'webdroid-agent-secrets': '{bad json',
       'webdroid-agent-custom-tools': '{bad json',
+      'webdroid-agent-scripts': '{bad json',
     })
 
     expect(loadSecretRecords(storage)).toEqual([])
     expect(loadCustomToolDefinitions(storage)).toEqual([])
+    expect(loadScriptDefinitions(storage)).toEqual([])
+  })
+
+  it('provides a default Douyin Lite launch script for first-time setup', () => {
+    const scripts = loadScriptDefinitions(memoryStorage({}))
+
+    expect(scripts).toEqual(createDefaultScriptDefinitions())
+    expect(resolveScriptDefinition(scripts, 'open_douyin_lite')).toEqual(
+      expect.objectContaining({
+        id: 'open_douyin_lite',
+        language: 'javascript',
+        enabled: true,
+      }),
+    )
+  })
+
+  it('normalizes named scripts and exposes prompt-safe descriptors', () => {
+    const scripts = normalizeScriptDefinitions([
+      {
+        id: 'open_app',
+        label: 'Open app',
+        language: 'js',
+        description: 'Launch by package.',
+        inputSchema: { type: 'object' },
+        code: 'async function main() { return { success: true } }',
+      },
+      {
+        id: 'tap_demo',
+        label: 'Tap demo',
+        language: 'py',
+        description: 'Tap a fixed point.',
+        code: 'def main(device, input):\n    return {"success": True}',
+        enabled: false,
+      },
+      {
+        id: 'bad id',
+        label: 'Bad',
+        language: 'javascript',
+        description: 'Invalid name.',
+        code: 'skip',
+      },
+    ])
+
+    expect(scripts).toEqual([
+      {
+        id: 'open_app',
+        label: 'Open app',
+        language: 'javascript',
+        description: 'Launch by package.',
+        inputSchema: { type: 'object' },
+        code: 'async function main() { return { success: true } }',
+        enabled: true,
+      },
+      {
+        id: 'tap_demo',
+        label: 'Tap demo',
+        language: 'python',
+        description: 'Tap a fixed point.',
+        code: 'def main(device, input):\n    return {"success": True}',
+        enabled: false,
+      },
+    ])
+    expect(scriptDescriptors(scripts)).toEqual([
+      {
+        id: 'open_app',
+        label: 'Open app',
+        language: 'javascript',
+        description: 'Launch by package.',
+        inputSchema: { type: 'object' },
+        enabled: true,
+      },
+    ])
+    expect(scriptDescriptors(scripts)[0]).not.toHaveProperty('code')
+    expect(resolveScriptDefinition(scripts, 'tap_demo')).toBeUndefined()
   })
 })

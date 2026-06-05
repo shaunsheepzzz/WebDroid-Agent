@@ -1,6 +1,6 @@
 import type { DeviceScreenTree, DeviceState, InstalledApp } from '../adapters/deviceTypes'
 import type { ActionProtocol } from './actionProtocol'
-import type { CustomToolDescriptor, SecretDescriptor } from './agentResources'
+import type { CustomToolDescriptor, ScriptDescriptor, SecretDescriptor } from './agentResources'
 import type { ScreenSize } from './actionTypes'
 import type { ActionToolSignature } from './toolRegistry'
 
@@ -49,6 +49,7 @@ export type CompletionRequest = ModelConfig & {
   actionTools?: Record<string, ActionToolSignature>
   promptContext?: string
   customTools?: readonly CustomToolDescriptor[]
+  scripts?: readonly ScriptDescriptor[]
   secrets?: readonly SecretDescriptor[]
   unrestrictedMode?: boolean
   signal?: AbortSignal

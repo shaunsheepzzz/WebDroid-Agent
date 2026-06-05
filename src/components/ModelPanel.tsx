@@ -3,12 +3,15 @@ import { Bot, Eye, EyeOff } from 'lucide-react'
 import type { AppCopy } from '../lib/appCopy'
 import type { ActionProtocol } from '../lib/actionProtocol'
 import type { ModelConfig } from '../lib/openAiTypes'
+import type { ExecutionMode } from '../lib/settings'
 
 export type ModelPanelProps = {
   actionProtocol: ActionProtocol
   copy: AppCopy
+  executionMode: ExecutionMode
   modelConfig: ModelConfig
   onActionProtocolChange: (value: ActionProtocol) => void
+  onExecutionModeChange: (value: ExecutionMode) => void
   onModelConfigChange: <Key extends keyof ModelConfig>(key: Key, value: ModelConfig[Key]) => void
   onStreamResponsesChange: (value: boolean) => void
   streamResponses: boolean
@@ -17,8 +20,10 @@ export type ModelPanelProps = {
 export function ModelPanel({
   actionProtocol,
   copy,
+  executionMode,
   modelConfig,
   onActionProtocolChange,
+  onExecutionModeChange,
   onModelConfigChange,
   onStreamResponsesChange,
   streamResponses,
@@ -107,6 +112,18 @@ export function ModelPanel({
                 {copy.actionProtocolOpenAutoGlm}
               </option>
               <option value="mobilerun_xml">{copy.actionProtocolMobilerunXml}</option>
+            </select>
+          </label>
+          <label>
+            {copy.executionMode}
+            <select
+              value={executionMode}
+              onChange={(event) => onExecutionModeChange(event.target.value as ExecutionMode)}
+            >
+              <option value="auto">{copy.executionModeAuto}</option>
+              <option value="vision_model">{copy.executionModeVision}</option>
+              <option value="python_script">{copy.executionModePython}</option>
+              <option value="js_script">{copy.executionModeJavascript}</option>
             </select>
           </label>
           <label className="toggle">

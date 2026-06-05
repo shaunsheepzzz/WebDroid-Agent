@@ -48,6 +48,9 @@ describe('settings persistence', () => {
       keyboardStepMs: 450,
       themeMode: 'dark',
       languageMode: 'zh-CN',
+      deviceConnectionMode: 'wifi',
+      wifiAdbAddress: '192.168.1.20:5555',
+      executionMode: 'js_script',
     }
 
     expect(

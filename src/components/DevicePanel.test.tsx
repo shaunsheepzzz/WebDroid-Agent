@@ -26,7 +26,10 @@ function createDevicePanelProps(
       onRunDoctor: vi.fn(),
       onUnrestrictedModeChange: vi.fn(),
     },
+    connectionMode: 'usb',
     copy: APP_COPY['zh-CN'],
+    onConnectionModeChange: vi.fn(),
+    onWifiAdbAddressChange: vi.fn(),
     state: {
       busyTask: null,
       connected: false,
@@ -36,6 +39,7 @@ function createDevicePanelProps(
       deviceState: { app: 'Unknown' },
       installedApps: [],
     },
+    wifiAdbAddress: '192.168.1.10:5555',
   }
 
   return {
@@ -92,9 +96,24 @@ describe('DevicePanel', () => {
       },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '连接' }))
+    fireEvent.click(screen.getByRole('button', { name: '连接 USB' }))
 
     expect(onConnectDevice).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the Wi-Fi ADB address field in Wi-Fi mode', () => {
+    const onWifiAdbAddressChange = vi.fn()
+    renderDevicePanel({
+      connectionMode: 'wifi',
+      onWifiAdbAddressChange,
+      wifiAdbAddress: '192.168.1.23:5555',
+    })
+
+    const address = screen.getByDisplayValue('192.168.1.23:5555')
+    fireEvent.change(address, { target: { value: '192.168.1.24:5555' } })
+
+    expect(screen.getByRole('button', { name: '连接 Wi-Fi' })).toBeTruthy()
+    expect(onWifiAdbAddressChange).toHaveBeenCalledWith('192.168.1.24:5555')
   })
 })

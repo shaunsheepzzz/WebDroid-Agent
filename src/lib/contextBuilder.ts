@@ -10,7 +10,7 @@ import {
   type AgentTurn,
 } from './agentThread'
 import type { AgentHistoryItem } from './openAiTypes'
-import type { CustomToolDescriptor, SecretDescriptor } from './agentResources'
+import type { CustomToolDescriptor, ScriptDescriptor, SecretDescriptor } from './agentResources'
 import type { ActionToolParameter, ActionToolSignature } from './toolRegistry'
 import {
   truncateOptionalRetainedText,
@@ -49,6 +49,7 @@ export type BuildAgentPromptContextInput = {
   deviceState?: DeviceState
   appCard?: string
   customTools?: readonly CustomToolDescriptor[]
+  scripts?: readonly ScriptDescriptor[]
   installedApps?: readonly InstalledApp[]
   memoryEnabled?: boolean
   memoryItems?: readonly string[]
@@ -77,6 +78,7 @@ export function buildAgentPromptContext({
   deviceState,
   appCard,
   customTools,
+  scripts,
   installedApps,
   memoryEnabled = false,
   memoryItems,
@@ -123,7 +125,8 @@ export function buildAgentPromptContext({
     appCard
       ? `<app_card>\n${truncatePromptContextText(appCard, APP_CARD_PROMPT_MAX_LENGTH)}\n</app_card>`
       : null,
-    formatActionToolsForPrompt(actionTools),
+    formatActionToolsForPrompt(actionTools, scripts),
+    formatScriptsForPrompt(scripts),
     formatCustomToolsForPrompt(customTools),
     formatSecretsForPrompt(secrets),
     formatInstalledAppsForPrompt(
@@ -218,8 +221,37 @@ function formatCustomToolsForPrompt(customTools?: readonly CustomToolDescriptor[
   ].join('\n')
 }
 
-function formatActionToolsForPrompt(actionTools?: Record<string, ActionToolSignature>) {
+function formatScriptsForPrompt(scripts?: readonly ScriptDescriptor[]) {
+  const runnableScripts = scripts?.filter((script) => script.enabled && script.id.trim()) ?? []
+  if (runnableScripts.length === 0) {
+    return null
+  }
+
+  return [
+    '<available_scripts>',
+    'Use run_script(scriptId,input) for deterministic local JavaScript or Python scripts. Prefer scripts for stable app launch and setup steps; use screenshot actions when the UI is uncertain or a script fails.',
+    ...runnableScripts.map(formatScriptDescriptorLine),
+    '</available_scripts>',
+  ].join('\n')
+}
+
+function formatScriptDescriptorLine(script: ScriptDescriptor) {
+  const label = sanitizeTaskStateLine(script.label || script.id)
+  const description = truncatePromptContextText(
+    script.description || 'No description provided.',
+    CUSTOM_TOOL_DESCRIPTION_MAX_LENGTH,
+  )
+  const schema = script.inputSchema ? ` inputSchema=${JSON.stringify(script.inputSchema)}` : ''
+  return `- ${script.id} [${script.language}] ${label}: ${description}${schema}`
+}
+
+function formatActionToolsForPrompt(
+  actionTools?: Record<string, ActionToolSignature>,
+  scripts?: readonly ScriptDescriptor[],
+) {
+  const hasRunnableScripts = scripts?.some((script) => script.enabled && script.id.trim()) ?? false
   const tools = Object.entries(actionTools ?? {})
+    .filter(([name]) => name !== 'run_script' || hasRunnableScripts)
     .filter(([name, tool]) => name.trim() && tool.description.trim())
     .sort(([left], [right]) => left.localeCompare(right))
   if (tools.length === 0) {

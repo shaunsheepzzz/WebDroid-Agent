@@ -38,6 +38,23 @@ export type ExecuteActionOptions = {
   signal?: AbortSignal
 }
 
+export type DeviceScriptDefinition = {
+  id: string
+  label: string
+  language: 'javascript' | 'python'
+  description: string
+  inputSchema?: Record<string, unknown>
+  code: string
+  enabled: boolean
+}
+
+export type DeviceScriptResult = {
+  success: boolean
+  summary: string
+  observations?: string[]
+  suggestedAction?: AgentAction
+}
+
 export type DeviceTimingConfig = {
   actionSettleMs: number
   doubleTapIntervalMs: number
@@ -66,6 +83,7 @@ export type DeviceBackend = {
   installAdbKeyboard?(apkBytes: Uint8Array): Promise<string>
   startScreenBlackout?(): Promise<string>
   stopScreenBlackout?(): Promise<string>
+  runScript?(script: DeviceScriptDefinition, input?: unknown): Promise<DeviceScriptResult>
   execute(action: AgentAction, options?: ExecuteActionOptions): Promise<string>
 }
 

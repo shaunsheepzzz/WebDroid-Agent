@@ -2,8 +2,10 @@ import type { DeviceBackend, ExecuteActionOptions } from '../adapters/deviceType
 import {
   resolveCustomTool,
   resolveSecretValue,
+  resolveScriptDefinition,
   type CustomToolDefinition,
   type SecretRecord,
+  type ScriptDefinition,
 } from './agentResources'
 import {
   evaluateActionSafety,
@@ -39,6 +41,7 @@ export type ActionToolContext = {
   customTools?: readonly CustomToolDefinition[]
   safetyContext?: ActionSafetyContext
   secrets?: readonly SecretRecord[]
+  scripts?: readonly ScriptDefinition[]
   screenshotRecallThread?: AgentThread
   signal?: AbortSignal
   unrestrictedMode?: boolean
@@ -177,6 +180,14 @@ export const DEFAULT_ACTION_TOOL_SIGNATURES = {
     parameters: {
       tool: { type: 'string', required: true, description: 'Configured custom tool name.' },
       input: { type: 'object', required: false, description: 'Tool input payload.' },
+    },
+  },
+  run_script: {
+    description:
+      'Run a configured local JavaScript or Python script through the controlled device SDK, then return its result.',
+    parameters: {
+      scriptId: { type: 'string', required: true, description: 'Configured script id.' },
+      input: { type: 'object', required: false, description: 'Script input payload.' },
     },
   },
   view_screenshot: {
@@ -479,6 +490,33 @@ async function executeDefaultAction(action: AgentAction, context: ActionToolCont
       throw new Error(`Custom tool "${action.tool}" is not configured.`)
     }
     return formatCustomToolResult(tool, action.input)
+  }
+
+  if (action.action === 'run_script') {
+    const script = resolveScriptDefinition(context.scripts ?? [], action.scriptId)
+    if (!script) {
+      throw new Error(`Script "${action.scriptId}" is not configured or enabled.`)
+    }
+    if (!context.device.runScript) {
+      throw new Error('Script execution requires the local ADB backend. Connect with Wi-Fi mode.')
+    }
+    const result = await context.device.runScript(script, action.input)
+    const lines = [
+      `${script.label} (${script.id}) ${result.success ? 'succeeded' : 'failed'}.`,
+      result.summary,
+      ...(result.observations ?? []).map((observation) => `Observation: ${observation}`),
+    ]
+    if (result.suggestedAction) {
+      const suggested = await context.device.execute(result.suggestedAction, {
+        confirmSensitiveAction: context.confirmSensitiveAction,
+        signal: context.signal,
+      })
+      lines.push(`Suggested action executed: ${suggested}`)
+    }
+    if (!result.success) {
+      throw new Error(lines.filter(Boolean).join('\n'))
+    }
+    return lines.filter(Boolean).join('\n')
   }
 
   if (action.action === 'view_screenshot') {
